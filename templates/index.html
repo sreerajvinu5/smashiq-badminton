@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Badminton Performance Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #b8ff57;
+    --accent2: #57c4ff;
+    --text: #f0f0f0;
+    --muted: #666;
+    --danger: #ff5757;
+    --warn: #ffb347;
+    --good: #57ff9a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,10,0.95);
+    backdrop-filter: blur(10px);
+    z-index: 100;
+  }
+  .logo { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .badge { font-family: 'DM Mono', monospace; font-size: 11px; background: var(--surface2); border: 1px solid var(--border); padding: 3px 10px; border-radius: 20px; color: var(--muted); margin-left: auto; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .section-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+
+  label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+  input[type=text], input[type=number], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  .score-pair { display: flex; gap: 8px; align-items: center; }
+  .score-pair span { color: var(--muted); font-size: 12px; }
+
+  .shot-table { width: 100%; border-collapse: collapse; }
+  .shot-table th { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 1px; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .shot-table td { padding: 8px; vertical-align: middle; }
+  .shot-table tr:not(:last-child) td { border-bottom: 1px solid #1a1a1a; }
+  .shot-label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .shot-table input[type=number] { padding: 6px 8px; font-size: 13px; }
+
+  .metric-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .metric-card .lbl { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 1px; margin-bottom: 6px; }
+  .metric-card input[type=number] { background: transparent; border: none; font-size: 22px; font-weight: 700; color: var(--text); width: 100%; padding: 0; font-family: 'Syne', sans-serif; }
+  .metric-card input:focus { outline: none; }
+  .metric-card .unit { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .btn-row { display: flex; gap: 12px; margin: 1.5rem 0; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+  }
+  .btn-primary { background: var(--accent); color: #0a0a0a; }
+  .btn-primary:hover { background: #ceff7a; transform: translateY(-1px); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  #results { display: none; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center; }
+  .stat-card .num { font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+  .stat-card .lbl { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 1px; }
+
+  .eff-table { width: 100%; border-collapse: collapse; }
+  .eff-table th { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 1px; padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  .eff-table td { padding: 10px 8px; font-size: 13px; border-bottom: 1px solid #1a1a1a; }
+  .eff-table tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; font-size: 11px; font-family: 'DM Mono', monospace; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .pill-good { background: rgba(87,255,154,0.15); color: var(--good); }
+  .pill-warn { background: rgba(255,179,71,0.15); color: var(--warn); }
+  .pill-bad { background: rgba(255,87,87,0.15); color: var(--danger); }
+
+  #ai-section { display: none; }
+  .ai-content { font-size: 14px; line-height: 1.9; color: #ccc; white-space: pre-wrap; font-family: 'DM Mono', monospace; }
+  .ai-content strong, .ai-content b { color: var(--accent); }
+
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-family: 'DM Mono', monospace; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .chart-wrap { position: relative; width: 100%; height: 260px; margin-top: 1rem; }
+
+  .legend { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  .insight { background: var(--surface2); border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; margin-top: 8px; font-size: 13px; color: #bbb; line-height: 1.7; font-family: 'DM Mono', monospace; }
+
+  @media (max-width: 600px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .container { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏸 <span>Smash</span>IQ</div>
+  <div class="badge">v1.0 · Badminton Analytics</div>
+</header>
+
+<div class="container">
+
+  <div class="section">
+    <div class="section-title">Match Setup</div>
+    <div class="grid3" style="margin-bottom:1rem;">
+      <div><label>Your name</label><input type="text" id="pname" value="Player A"></div>
+      <div><label>Opponent name</label><input type="text" id="oname" value="Opponent B"></div>
+      <div><label>Match format</label>
+        <select id="format">
+          <option>Best of 3 (21 pts)</option>
+          <option>Best of 5 (21 pts)</option>
+          <option>Single game</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid3">
+      <div><label>Game 1 — you / opponent</label>
+        <div class="score-pair"><input type="number" id="g1p" value="21" min="0" max="30"><span>/</span><input type="number" id="g1o" value="18" min="0" max="30"></div>
+      </div>
+      <div><label>Game 2 — you / opponent</label>
+        <div class="score-pair"><input type="number" id="g2p" value="19" min="0" max="30"><span>/</span><input type="number" id="g2o" value="21" min="0" max="30"></div>
+      </div>
+      <div><label>Game 3 — you / opponent</label>
+        <div class="score-pair"><input type="number" id="g3p" value="21" min="0" max="30"><span>/</span><input type="number" id="g3o" value="15" min="0" max="30"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Shot Data — total / won / lost</div>
+    <table class="shot-table">
+      <thead><tr>
+        <th style="width:160px;">Shot type</th>
+        <th>Total</th><th>Won</th><th>Lost</th>
+      </tr></thead>
+      <tbody id="shot-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Rally & Movement Stats</div>
+    <div class="grid4">
+      <div class="metric-card"><div class="lbl">Total rallies</div><input type="number" id="r_rallies" value="82"><div class="unit">rallies</div></div>
+      <div class="metric-card"><div class="lbl">Avg rally length</div><input type="number" id="r_avglen" value="7"><div class="unit">shots</div></div>
+      <div class="metric-card"><div class="lbl">Longest rally</div><input type="number" id="r_longest" value="24"><div class="unit">shots</div></div>
+      <div class="metric-card"><div class="lbl">Unforced errors</div><input type="number" id="r_errors" value="14"><div class="unit">errors</div></div>
+      <div class="metric-card"><div class="lbl">Service faults</div><input type="number" id="r_sfaults" value="3"><div class="unit">faults</div></div>
+      <div class="metric-card"><div class="lbl">Net faults</div><input type="number" id="r_nfaults" value="5"><div class="unit">faults</div></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="calcStats()">Calculate stats</button>
+    <button class="btn btn-secondary" id="ai-btn" onclick="getAI()">Get AI coaching report →</button>
+  </div>
+
+  <div id="results">
+    <div class="section">
+      <div class="section-title">Match Summary</div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="chart-wrap"><canvas id="shotChart" role="img" aria-label="Bar chart showing shots won vs lost by type"></canvas></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Shot Effectiveness</div>
+      <table class="eff-table">
+        <thead><tr><th>Shot</th><th>Total</th><th>Won</th><th>Lost</th><th>Effectiveness</th></tr></thead>
+        <tbody id="eff-tbody"></tbody>
+      </table>
+      <div id="insights"></div>
+    </div>
+  </div>
+
+  <div id="ai-section" class="section">
+    <div class="section-title">AI Coaching Report</div>
+    <div id="ai-content"></div>
+  </div>
+
+</div>
+
+<script>
+const SHOTS = [
+  {id:'smash',   label:'Smash',        color:'#ff5757', def:[28,18,10]},
+  {id:'drop',    label:'Drop shot',    color:'#57ff9a', def:[22,14,8]},
+  {id:'netdrop', label:'Net drop',     color:'#5dcaa5', def:[18,13,5]},
+  {id:'clear',   label:'Clear',        color:'#57c4ff', def:[30,16,14]},
+  {id:'drive',   label:'Drive',        color:'#a78bfa', def:[15,9,6]},
+  {id:'punch',   label:'Punch clear',  color:'#ffb347', def:[10,7,3]},
+  {id:'lift',    label:'Lift',         color:'#f472b6', def:[12,6,6]},
+  {id:'serve',   label:'Service',      color:'#94a3b8', def:[40,22,18]},
+];
+
+function buildTable(){
+  const tb = document.getElementById('shot-tbody');
+  tb.innerHTML = '';
+  SHOTS.forEach(s => {
+    tb.innerHTML += `<tr>
+      <td><div class="shot-label"><div class="dot" style="background:${s.color}"></div>${s.label}</div></td>
+      <td><input type="number" id="${s.id}_t" value="${s.def[0]}" min="0"></td>
+      <td><input type="number" id="${s.id}_w" value="${s.def[1]}" min="0"></td>
+      <td><input type="number" id="${s.id}_l" value="${s.def[2]}" min="0"></td>
+    </tr>`;
+  });
+}
+
+function getData(){
+  const shots = {};
+  SHOTS.forEach(s => {
+    shots[s.id] = {
+      label: s.label,
+      total: parseInt(document.getElementById(s.id+'_t').value)||0,
+      won:   parseInt(document.getElementById(s.id+'_w').value)||0,
+      lost:  parseInt(document.getElementById(s.id+'_l').value)||0,
+      color: s.color
+    };
+  });
+  return {
+    player:   document.getElementById('pname').value||'Player',
+    opponent: document.getElementById('oname').value||'Opponent',
+    scores: [
+      [parseInt(document.getElementById('g1p').value)||0, parseInt(document.getElementById('g1o').value)||0],
+      [parseInt(document.getElementById('g2p').value)||0, parseInt(document.getElementById('g2o').value)||0],
+      [parseInt(document.getElementById('g3p').value)||0, parseInt(document.getElementById('g3o').value)||0],
+    ],
+    rallies: {
+      total:   parseInt(document.getElementById('r_rallies').value)||0,
+      avglen:  parseInt(document.getElementById('r_avglen').value)||0,
+      longest: parseInt(document.getElementById('r_longest').value)||0,
+      errors:  parseInt(document.getElementById('r_errors').value)||0,
+      sfaults: parseInt(document.getElementById('r_sfaults').value)||0,
+      nfaults: parseInt(document.getElementById('r_nfaults').value)||0,
+    },
+    shots
+  };
+}
+
+let chartInst = null;
+function calcStats(){
+  const d = getData();
+  const gw = d.scores.filter(g=>g[0]>g[1]).length;
+  const gl = d.scores.filter(g=>g[1]>g[0]).length;
+  const tp = d.scores.reduce((a,g)=>a+g[0],0);
+  const to = d.scores.reduce((a,g)=>a+g[1],0);
+  const totalShots = Object.values(d.shots).reduce((a,s)=>a+s.total,0);
+  const totalWon   = Object.values(d.shots).reduce((a,s)=>a+s.won,0);
+  const winRate    = totalShots>0?Math.round(totalWon/totalShots*100):0;
+  const errRate    = d.rallies.total>0?Math.round(d.rallies.errors/d.rallies.total*100):0;
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-card"><div class="num" style="color:var(--good)">${gw}–${gl}</div><div class="lbl">Games won</div></div>
+    <div class="stat-card"><div class="num">${tp}–${to}</div><div class="lbl">Total points</div></div>
+    <div class="stat-card"><div class="num" style="color:var(--accent)">${winRate}%</div><div class="lbl">Shot win rate</div></div>
+    <div class="stat-card"><div class="num" style="color:${errRate>20?'var(--danger)':'var(--text)'}">${errRate}%</div><div class="lbl">Error rate</div></div>
+    <div class="stat-card"><div class="num">${d.rallies.avglen}</div><div class="lbl">Avg rally shots</div></div>
+    <div class="stat-card"><div class="num">${d.rallies.total}</div><div class="lbl">Total rallies</div></div>
+  `;
+
+  const labels  = SHOTS.map(s=>d.shots[s.id].label);
+  const wonData = SHOTS.map(s=>d.shots[s.id].won);
+  const lostData= SHOTS.map(s=>d.shots[s.id].lost);
+  const colors  = SHOTS.map(s=>s.color);
+
+  if(chartInst) chartInst.destroy();
+  chartInst = new Chart(document.getElementById('shotChart'), {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Won', data:wonData, backgroundColor:colors, borderRadius:4},
+        {label:'Lost',data:lostData,backgroundColor:colors.map(c=>c+'33'),borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#666',font:{size:11},autoSkip:false},grid:{color:'#1a1a1a'}},
+        y:{ticks:{color:'#666',font:{size:11}},grid:{color:'#1a1a1a'}}
+      }
+    }
+  });
+
+  document.getElementById('legend').innerHTML = `
+    <div class="legend-item"><div class="legend-dot" style="background:#94a3b8"></div>Points won (solid)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#94a3b833;border:1px solid #94a3b8"></div>Points lost (faded)</div>
+  `;
+
+  let effRows = '', insights = '';
+  SHOTS.forEach(s=>{
+    const sh = d.shots[s.id];
+    if(!sh.total) return;
+    const eff = Math.round(sh.won/sh.total*100);
+    const usage = Math.round(sh.total/totalShots*100);
+    const cls = eff>=65?'pill-good':eff>=45?'pill-warn':'pill-bad';
+    effRows += `<tr>
+      <td><div class="shot-label"><div class="dot" style="background:${sh.color}"></div>${sh.label}</div></td>
+      <td style="font-family:'DM Mono',monospace">${sh.total} <span style="color:var(--muted);font-size:11px">(${usage}%)</span></td>
+      <td style="color:var(--good);font-family:'DM Mono',monospace">${sh.won}</td>
+      <td style="color:var(--danger);font-family:'DM Mono',monospace">${sh.lost}</td>
+      <td><span class="pill ${cls}">${eff}%</span></td>
+    </tr>`;
+  });
+  document.getElementById('eff-tbody').innerHTML = effRows;
+
+  const smEff = d.shots.smash.total>0?Math.round(d.shots.smash.won/d.shots.smash.total*100):0;
+  const ndEff = d.shots.netdrop.total>0?Math.round(d.shots.netdrop.won/d.shots.netdrop.total*100):0;
+  if(smEff>=65) insights += `<div class="insight">Smash is your weapon at ${smEff}% — keep attacking from the rear court and vary direction.</div>`;
+  else if(d.shots.smash.total>0) insights += `<div class="insight">Smash at ${smEff}% — try targeting the body more and vary your pace to regain effectiveness.</div>`;
+  if(ndEff>=65) insights += `<div class="insight">Net drops winning ${ndEff}% — excellent net game. Keep drawing the opponent forward.</div>`;
+  else if(d.shots.netdrop.total>0) insights += `<div class="insight">Net drops at ${ndEff}% — work on tighter tumbling shots that stay close to the tape.</div>`;
+  if(d.rallies.errors>15) insights += `<div class="insight">${d.rallies.errors} unforced errors — prioritise consistency. Win the rally, don't force the winner.</div>`;
+  document.getElementById('insights').innerHTML = insights;
+
+  document.getElementById('results').style.display = 'block';
+}
+
+async function getAI(){
+  const d = getData();
+  document.getElementById('ai-section').style.display = 'block';
+  document.getElementById('ai-content').innerHTML = '<div class="loading"><div class="spinner"></div>AI coach is analysing your match...</div>';
+  document.getElementById('ai-btn').disabled = true;
+
+  try {
+    const res = await fetch('/analyse', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(d)
+    });
+    const data = await res.json();
+    const text = data.analysis || 'No analysis returned.';
+    document.getElementById('ai-content').innerHTML = `<div class="ai-content">${text}</div>`;
+  } catch(e) {
+    document.getElementById('ai-content').innerHTML = '<div style="color:var(--danger);font-family:\'DM Mono\',monospace;font-size:13px;">Could not connect to server. Make sure the Flask app is running.</div>';
+  }
+  document.getElementById('ai-btn').disabled = false;
+}
+
+buildTable();
+</script>
+</body>
+</html>
